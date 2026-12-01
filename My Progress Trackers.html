@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Progress Trackers</title>
+<style>
+:root {
+  --bg: #fbf7ff; --card: #ffffff; --text: #2d2340; --muted: #7a6f8f;
+  --accent: #8b5cf6; --accent2: #ec4899; --glow1: #f0dcff; --glow2: #ffe1ee;
+  --track: #eee4f9; --border: #eadff7; --done: #10b981; --danger: #e11d48;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15101f; --card: #211a30; --text: #f3ecff; --muted: #aa9ec4;
+    --accent: #a78bfa; --accent2: #f472b6; --glow1: #2d1b4d; --glow2: #3b1a35;
+    --track: #34294a; --border: #34294a; --done: #34d399; --danger: #fb7185;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15101f; --card: #211a30; --text: #f3ecff; --muted: #aa9ec4;
+  --accent: #a78bfa; --accent2: #f472b6; --glow1: #2d1b4d; --glow2: #3b1a35;
+  --track: #34294a; --border: #34294a; --done: #34d399; --danger: #fb7185;
+  color-scheme: dark;
+}
+html, body { margin: 0; }
+body { min-height: 100vh; background: radial-gradient(900px 500px at 5% -10%, var(--glow1), transparent 60%), radial-gradient(800px 500px at 100% 0%, var(--glow2), transparent 55%), var(--bg); background-attachment: fixed; color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.7rem; margin: 0 0 4px; overflow-wrap: anywhere; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { color: var(--muted); margin: 0 0 20px; overflow-wrap: anywhere; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 10px 28px -16px rgba(139,92,246,.35); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.top { font-weight: 600; margin-bottom: 10px; }
+.track { height: 12px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.track.small { height: 8px; margin-top: 10px; }
+.bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width .4s ease, background .3s; }
+.bar.full { background: var(--done); }
+button { background: none; border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; font: inherit; }
+button:hover { color: var(--text); }
+button.primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); border-color: transparent; color: #fff; border-radius: 99px; padding: 10px 20px; box-shadow: 0 8px 20px -10px var(--accent); }
+button.primary:hover { color: #fff; opacity: .9; }
+button.danger { color: var(--danger); }
+button.sm { padding: 4px 10px; font-size: .85rem; }
+.actions { display: flex; gap: 6px; flex: 0 0 auto; }
+.list-card { cursor: pointer; transition: border-color .2s, transform .1s; }
+.list-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(139,92,246,.5); }
+.list-card h2 { font-size: 1.1rem; margin: 0; overflow-wrap: anywhere; }
+.list-card p { margin: 2px 0 0; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.count { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+.empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+.topic { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.topic:last-child { border-bottom: 0; }
+.pick { display: flex; gap: 14px; align-items: flex-start; flex: 1; cursor: pointer; min-width: 0; }
+.pick input { position: absolute; opacity: 0; }
+.radio { flex: 0 0 24px; height: 24px; border: 2px solid var(--muted); border-radius: 50%; margin-top: 2px; display: grid; place-items: center; transition: .2s; }
+.radio::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); transform: scale(0); transition: transform .2s; }
+.pick input:checked + .radio { border-color: var(--accent); border-width: 3px; }
+.pick input:checked + .radio::after { transform: scale(1); }
+.pick input:focus-visible + .radio { outline: 3px solid var(--accent); outline-offset: 2px; }
+.title { font-weight: 600; overflow-wrap: anywhere; }
+.desc { color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
+.topic.done .title { color: var(--done); }
+dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--text); width: min(440px, 92vw); padding: 20px; }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog h3 { margin: 0 0 12px; }
+dialog label { display: block; font-size: .9rem; color: var(--muted); margin: 10px 0 4px; }
+dialog input, dialog textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+dialog .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.wb { max-width: 680px; margin: 0 auto; padding: 0 16px 56px; transition: max-width .3s; }
+.wb.open { max-width: 980px; }
+.wb-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px; font-weight: 600; color: var(--text); box-shadow: 0 10px 28px -16px rgba(139,92,246,.35); }
+.wb-toggle:hover { border-color: var(--accent); }
+.wb-toggle small { color: var(--muted); font-weight: 400; }
+.wb-panel { margin-top: 12px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.grp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+.grp label { font-size: .85rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.tb { padding: 6px 10px; font-size: .9rem; }
+.tb.active { background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; border-color: transparent; }
+.tb.active:hover { color: #fff; }
+.sw { width: 24px; height: 24px; border-radius: 50%; padding: 0; border: 2px solid var(--card); outline: 1px solid var(--border); }
+.sw.active { outline: 2px solid var(--accent); }
+.grp input[type=color] { width: 30px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.stage { position: relative; width: 100%; aspect-ratio: 1000 / 625; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: #fff; box-shadow: 0 10px 28px -16px rgba(139,92,246,.35); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#wbDraw { touch-action: none; cursor: crosshair; }
+.search { width: 100%; box-sizing: border-box; padding: 12px 18px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 99px; background: var(--card); color: var(--text); font: inherit; box-shadow: 0 10px 28px -18px rgba(139,92,246,.4); }
+.search:focus { outline: 2px solid var(--accent); border-color: transparent; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<div class='wb' id='wb'>
+  <button type='button' class='wb-toggle' id='wbToggle' aria-expanded='false'>
+    <span>🎨 Whiteboard <small>· draw, add shapes or an image</small></span><span id='wbChev'>Open ▾</span>
+  </button>
+  <div class='wb-panel' id='wbPanel' hidden>
+    <div class='tools'>
+      <div class='grp' id='wbTools'>
+        <button type='button' class='tb active' data-tool='pen'>✏️ Pen</button>
+        <button type='button' class='tb' data-tool='marker'>🖍️ Marker</button>
+        <button type='button' class='tb' data-tool='eraser'>🧽 Eraser</button>
+        <button type='button' class='tb' data-tool='line'>╱ Line</button>
+        <button type='button' class='tb' data-tool='arrow'>➜ Arrow</button>
+        <button type='button' class='tb' data-tool='rect'>▭ Rectangle</button>
+        <button type='button' class='tb' data-tool='ellipse'>◯ Circle</button>
+        <button type='button' class='tb' data-tool='triangle'>△ Triangle</button>
+      </div>
+      <div class='grp' id='wbColors'>
+        <input type='color' id='wbCustom' value='#1f1f2e' title='Custom color' aria-label='Custom color'>
+      </div>
+      <div class='grp'>
+        <label>Size <input type='range' id='wbSize' min='1' max='30' value='4'></label>
+        <label><input type='checkbox' id='wbFill'> Fill shapes</label>
+      </div>
+      <div class='grp'>
+        <button type='button' class='tb' id='wbUndo'>↶ Undo</button>
+        <button type='button' class='tb' id='wbRedo'>↷ Redo</button>
+        <button type='button' class='tb' id='wbClear'>Clear</button>
+        <button type='button' class='tb' id='wbImg'>🖼️ Add image</button>
+        <button type='button' class='tb' id='wbRmImg'>Remove image</button>
+      </div>
+    </div>
+    <div class='stage'><canvas id='wbBg'></canvas><canvas id='wbDraw'></canvas></div>
+    <input type='file' id='wbFile' accept='image/*' hidden>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h3 id="dTitle"></h3>
+  <p id="dMsg" style="color:var(--muted);margin:0"></p>
+  <label id="l1" for="f1"></label><input id="f1" maxlength="120">
+  <label id="l2" for="f2"></label><textarea id="f2" rows="2" maxlength="300"></textarea>
+  <div class="btns"><button type="button" id="dCancel">Cancel</button><button type="button" id="dOk" class="primary">Save</button></div>
+</dialog>
+
+<script>
+const KEY = "progress-app-v1";
+const uid = () => "x" + Math.random().toString(36).slice(2, 9);
+
+function seed() {
+  let old = [];
+  try { old = JSON.parse(localStorage.getItem("ev-progress")) || []; } catch (e) {}
+  const t = [
+    ["What is an Electric Vehicle?", "An EV uses an electric motor for propulsion."],
+    ["Main components of an EV", "Battery, motor, motor controller, BMS and charging system."],
+    ["Function of an EV battery", "Stores electrical energy to power the vehicle."],
+    ["Function of an electric motor", "Converts electrical energy into mechanical energy."],
+    ["Voltage, Current and Power", "Basic electrical quantities used in battery calculations."],
+    ["What is BMS?", "A system that monitors and protects the battery."]
+  ].map((x, i) => ({ id: uid(), title: x[0], desc: x[1], done: old.includes(i) }));
+  return { lists: [{ id: uid(), title: "Your 30-minute prerequisite lesson", desc: "Basic concepts from Units 1 and 2", topics: t }] };
+}
+function load() {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY));
+    if (v && Array.isArray(v.lists)) return v;
+  } catch (e) {}
+  return seed();
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+let state = load();
+save();
+const app = document.getElementById("app");
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function btn(text, cls, fn) {
+  const b = el("button", cls, text);
+  b.type = "button";
+  b.addEventListener("click", ev => { ev.stopPropagation(); fn(); });
+  return b;
+}
+function stats(l) {
+  const d = l.topics.filter(t => t.done).length;
+  return { d, n: l.topics.length, pct: l.topics.length ? d / l.topics.length * 100 : 0 };
+}
+function progressBar(pct, small) {
+  const tr = el("div", "track" + (small ? " small" : ""));
+  const b = el("div", "bar" + (pct === 100 ? " full" : ""));
+  b.style.width = pct + "%";
+  tr.appendChild(b);
+  return tr;
+}
+
+/* ---- dialog ---- */
+const dlg = document.getElementById("dlg");
+const f1 = document.getElementById("f1"), f2 = document.getElementById("f2");
+let onOk = null;
+function openDialog(o) {
+  document.getElementById("dTitle").textContent = o.title;
+  const msg = document.getElementById("dMsg");
+  msg.textContent = o.message || "";
+  msg.style.display = o.message ? "block" : "none";
+  const ask = !o.message;
+  [f1, f2, document.getElementById("l1"), document.getElementById("l2")].forEach(x => x.style.display = ask ? "" : "none");
+  document.getElementById("l1").textContent = o.label1 || "";
+  document.getElementById("l2").textContent = o.label2 || "";
+  f1.value = o.v1 || ""; f2.value = o.v2 || "";
+  const ok = document.getElementById("dOk");
+  ok.textContent = o.okText || "Save";
+  ok.className = o.danger ? "danger" : "primary";
+  onOk = o.onOk;
+  dlg.showModal();
+  if (ask) f1.focus();
+}
+document.getElementById("dCancel").onclick = () => dlg.close();
+document.getElementById("dOk").onclick = () => {
+  const needsText = f1.style.display !== "none";
+  if (needsText && !f1.value.trim()) { f1.focus(); return; }
+  const fn = onOk;
+  dlg.close();
+  if (fn) fn(f1.value.trim(), f2.value.trim());
+};
+f1.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("dOk").click(); });
+
+/* ---- views ---- */
+let query = "";
+function home() {
+  app.innerHTML = "";
+  app.appendChild(el("h1", "", "My progress trackers"));
+  app.appendChild(el("p", "sub", "Pick a tracker to continue, or create a new one."));
+
+  const search = document.createElement("input");
+  search.type = "search"; search.className = "search"; search.placeholder = "🔍 Search headings…";
+  search.value = query; search.setAttribute("aria-label", "Search headings");
+  search.addEventListener("input", () => {
+    query = search.value;
+    const caret = search.selectionStart;
+    home();
+    const s = app.querySelector(".search");
+    s.focus(); s.setSelectionRange(caret, caret);
+  });
+  if (state.lists.length) app.appendChild(search);
+
+  const q = query.trim().toLowerCase();
+  const shown = state.lists.filter(l => (l.title + " " + (l.desc || "")).toLowerCase().includes(q));
+  if (!state.lists.length) app.appendChild(el("div", "card empty", "No trackers yet. Create your first one!"));
+  else if (!shown.length) app.appendChild(el("div", "card empty", "No headings match “" + query.trim() + "”."));
+
+  shown.forEach(l => {
+    const s = stats(l);
+    const card = el("div", "card list-card");
+    const row = el("div", "row");
+    const info = el("div");
+    info.style.minWidth = "0";
+    info.appendChild(el("h2", "", l.title));
+    if (l.desc) info.appendChild(el("p", "", l.desc));
+    row.appendChild(info);
+    row.appendChild(el("span", "count", s.d + "/" + s.n + " completed"));
+    card.appendChild(row);
+    card.appendChild(progressBar(s.pct, true));
+    card.addEventListener("click", () => { location.hash = l.id; });
+    app.appendChild(card);
+  });
+
+  app.appendChild(btn("+ New progress", "primary", () => openDialog({
+    title: "New progress", label1: "Heading", label2: "Sub-heading (optional)",
+    onOk: (t, d) => { const l = { id: uid(), title: t, desc: d, topics: [] }; state.lists.push(l); save(); query = ""; location.hash = l.id; }
+  })));
+}
+
+function detail(l) {
+  app.innerHTML = "";
+  app.appendChild(btn("← All progress", "", () => { location.hash = ""; }));
+  const head = el("div", "row");
+  head.style.margin = "16px 0 8px";
+  const info = el("div");
+  info.style.minWidth = "0";
+  info.appendChild(el("h1", "", l.title));
+  if (l.desc) info.appendChild(el("p", "sub", l.desc));
+  head.appendChild(info);
+  const acts = el("div", "actions");
+  acts.appendChild(btn("Edit", "sm", () => openDialog({
+    title: "Edit heading", label1: "Heading", label2: "Sub-heading", v1: l.title, v2: l.desc,
+    onOk: (t, d) => { l.title = t; l.desc = d; save(); render(); }
+  })));
+  acts.appendChild(btn("Delete", "sm danger", () => openDialog({
+    title: "Delete this progress?", message: "“" + l.title + "” and all its topics will be removed.", okText: "Delete", danger: true,
+    onOk: () => { state.lists = state.lists.filter(x => x.id !== l.id); save(); location.hash = ""; }
+  })));
+  head.appendChild(acts);
+  app.appendChild(head);
+
+  const s = stats(l);
+  const pc = el("div", "card");
+  const top = el("div", "row top");
+  top.appendChild(el("span", "", "Your progress"));
+  top.appendChild(el("span", "", s.d + "/" + s.n + " completed"));
+  pc.appendChild(top);
+  pc.appendChild(progressBar(s.pct));
+  app.appendChild(pc);
+
+  const tc = el("div", "card");
+  if (!l.topics.length) tc.appendChild(el("div", "empty", "No topics yet. Add one below."));
+  l.topics.forEach(t => {
+    const row = el("div", "topic" + (t.done ? " done" : ""));
+    const pick = el("label", "pick");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = t.done;
+    cb.addEventListener("change", () => { t.done = cb.checked; save(); render(); });
+    pick.appendChild(cb);
+    pick.appendChild(el("span", "radio"));
+    const txt = el("span");
+    txt.style.minWidth = "0";
+    txt.appendChild(el("div", "title", t.title));
+    if (t.desc) txt.appendChild(el("div", "desc", t.desc));
+    pick.appendChild(txt);
+    row.appendChild(pick);
+    const a = el("div", "actions");
+    a.appendChild(btn("Edit", "sm", () => openDialog({
+      title: "Edit topic", label1: "Topic", label2: "Description", v1: t.title, v2: t.desc,
+      onOk: (x, y) => { t.title = x; t.desc = y; save(); render(); }
+    })));
+    a.appendChild(btn("Delete", "sm danger", () => openDialog({
+      title: "Delete topic?", message: "“" + t.title + "” will be removed.", okText: "Delete", danger: true,
+      onOk: () => { l.topics = l.topics.filter(x => x.id !== t.id); save(); render(); }
+    })));
+    row.appendChild(a);
+    tc.appendChild(row);
+  });
+  app.appendChild(tc);
+
+  app.appendChild(btn("+ Add topic", "primary", () => openDialog({
+    title: "Add topic", label1: "Topic", label2: "Description (optional)",
+    onOk: (x, y) => { l.topics.push({ id: uid(), title: x, desc: y, done: false }); save(); render(); }
+  })));
+}
+
+function render() {
+  const id = location.hash.slice(1);
+  const l = state.lists.find(x => x.id === id);
+  if (l) detail(l); else home();
+}
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+render();
+
+/* ---- whiteboard ---- */
+(function () {
+  var W = 1000, H = 625, K = 'whiteboard-v1';
+  var $ = function (i) { return document.getElementById(i); };
+  var bg = $('wbBg'), dr = $('wbDraw');
+  bg.width = dr.width = W; bg.height = dr.height = H;
+  var bctx = bg.getContext('2d'), ctx = dr.getContext('2d', { willReadFrequently: true });
+  var tool = 'pen', color = '#1f1f2e', size = 4, fill = false, bgData = null;
+  var hist = [], redo = [], drawing = false, base = null, pts = [], start = null;
+
+  function paintBg(img) {
+    bctx.fillStyle = '#fff'; bctx.fillRect(0, 0, W, H);
+    if (img) {
+      var s = Math.min(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+      bctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    }
+  }
+  function persist() { try { localStorage.setItem(K, JSON.stringify({ d: dr.toDataURL(), b: bgData })); } catch (e) {} }
+  function restore() {
+    try {
+      var v = JSON.parse(localStorage.getItem(K));
+      if (!v) return;
+      if (v.b) { var i = new Image(); i.onload = function () { bgData = v.b; paintBg(i); }; i.src = v.b; }
+      if (v.d) { var j = new Image(); j.onload = function () { ctx.drawImage(j, 0, 0); }; j.src = v.d; }
+    } catch (e) {}
+  }
+  paintBg(null);
+  restore();
+
+  function pos(e) {
+    var r = dr.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+  }
+  function free() {
+    ctx.beginPath();
+    if (pts.length === 1) {
+      ctx.arc(pts[0].x, pts[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fillStyle = ctx.strokeStyle; ctx.fill(); return;
+    }
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length - 1; i++) {
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2);
+    }
+    ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+    ctx.stroke();
+  }
+  function shape(b) {
+    var a = start;
+    ctx.beginPath();
+    var closed = false;
+    if (tool === 'line' || tool === 'arrow') {
+      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      if (tool === 'arrow') {
+        var ang = Math.atan2(b.y - a.y, b.x - a.x), L = 12 + size * 2;
+        ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - L * Math.cos(ang - Math.PI / 6), b.y - L * Math.sin(ang - Math.PI / 6));
+        ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - L * Math.cos(ang + Math.PI / 6), b.y - L * Math.sin(ang + Math.PI / 6));
+      }
+    } else if (tool === 'rect') {
+      ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y); closed = true;
+    } else if (tool === 'ellipse') {
+      ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2); closed = true;
+    } else {
+      ctx.moveTo((a.x + b.x) / 2, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(a.x, b.y); ctx.closePath(); closed = true;
+    }
+    if (fill && closed) ctx.fill();
+    ctx.stroke();
+  }
+  function paint(cur) {
+    ctx.putImageData(base, 0, 0);
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = size; ctx.strokeStyle = color; ctx.fillStyle = color;
+    if (tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = size * 3; ctx.strokeStyle = '#000'; free();
+    } else if (tool === 'marker') {
+      ctx.globalAlpha = 0.35; ctx.lineWidth = size * 3; free();
+    } else if (tool === 'pen') {
+      free();
+    } else {
+      shape(cur);
+    }
+    ctx.restore();
+  }
+
+  dr.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { dr.setPointerCapture(e.pointerId); } catch (x) {}
+    drawing = true;
+    base = ctx.getImageData(0, 0, W, H);
+    hist.push(base); if (hist.length > 15) hist.shift();
+    redo = [];
+    start = pos(e); pts = [start];
+    paint(start);
+  });
+  dr.addEventListener('pointermove', function (e) {
+    if (!drawing) return;
+    var p = pos(e); pts.push(p); paint(p);
+  });
+  function end() { if (!drawing) return; drawing = false; persist(); }
+  dr.addEventListener('pointerup', end);
+  dr.addEventListener('pointercancel', end);
+
+  function undo() { if (!hist.length) return; redo.push(ctx.getImageData(0, 0, W, H)); ctx.putImageData(hist.pop(), 0, 0); persist(); }
+  function redoF() { if (!redo.length) return; hist.push(ctx.getImageData(0, 0, W, H)); ctx.putImageData(redo.pop(), 0, 0); persist(); }
+  $('wbUndo').onclick = undo;
+  $('wbRedo').onclick = redoF;
+  $('wbClear').onclick = function () {
+    hist.push(ctx.getImageData(0, 0, W, H)); if (hist.length > 15) hist.shift();
+    redo = []; ctx.clearRect(0, 0, W, H); persist();
+  };
+  $('wbImg').onclick = function () { $('wbFile').click(); };
+  $('wbRmImg').onclick = function () { bgData = null; paintBg(null); persist(); };
+  $('wbFile').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        paintBg(im);
+        try { bgData = bg.toDataURL('image/jpeg', 0.8); } catch (x) { bgData = null; }
+        persist();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+    e.target.value = '';
+  });
+
+  document.querySelectorAll('#wbTools .tb').forEach(function (b) {
+    b.addEventListener('click', function () {
+      tool = b.getAttribute('data-tool');
+      document.querySelectorAll('#wbTools .tb').forEach(function (x) { x.classList.toggle('active', x === b); });
+    });
+  });
+  function setColor(c) {
+    color = c;
+    document.querySelectorAll('#wbColors .sw').forEach(function (b) { b.classList.toggle('active', b.title === c); });
+    if (/^#[0-9a-f]{6}$/i.test(c)) $('wbCustom').value = c;
+  }
+  ['#1f1f2e', '#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#ffffff'].forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw' + (c === color ? ' active' : '');
+    b.style.background = c; b.title = c; b.setAttribute('aria-label', 'Color ' + c);
+    b.onclick = function () { setColor(c); };
+    $('wbColors').insertBefore(b, $('wbCustom'));
+  });
+  $('wbCustom').addEventListener('input', function (e) { setColor(e.target.value); });
+  $('wbSize').addEventListener('input', function (e) { size = Number(e.target.value); });
+  $('wbFill').addEventListener('change', function (e) { fill = e.target.checked; });
+
+  $('wbToggle').addEventListener('click', function () {
+    var open = $('wbPanel').hidden;
+    $('wbPanel').hidden = !open;
+    $('wb').classList.toggle('open', open);
+    $('wbToggle').setAttribute('aria-expanded', String(open));
+    $('wbChev').textContent = open ? 'Close ▴' : 'Open ▾';
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !$('wbPanel').hidden && document.activeElement.tagName !== 'TEXTAREA') {
+      e.preventDefault(); undo();
+    }
+  });
+})();
+</script>
+</body>
+</html>
